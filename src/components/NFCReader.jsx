@@ -73,7 +73,9 @@ function formatReadingError(error) {
  * or simulated Mock Mode on desktop devices.
  */
 export default function NFCReader({ onBalance }) {
-  const [supported, setSupported] = useState(false);
+  const [supported] = useState(
+    () => typeof window !== "undefined" && "NDEFReader" in window
+  );
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState("");
   const [mockMode, setMockMode] = useState(false);
@@ -130,7 +132,6 @@ export default function NFCReader({ onBalance }) {
   );
 
   useEffect(() => {
-    setSupported(typeof window !== "undefined" && "NDEFReader" in window);
     return () => {
       stopScan({ logStop: false });
     };
@@ -144,9 +145,9 @@ export default function NFCReader({ onBalance }) {
   }, [supported, scanning, mockMode]);
 
   const statusBadgeClass = useMemo(() => {
-    if (scanning) return "bg-emerald-100 text-emerald-800 border-emerald-200";
-    if (mockMode) return "bg-sky-100 text-sky-800 border-sky-200";
-    if (!supported) return "bg-amber-100 text-amber-900 border-amber-200";
+    if (scanning) return "bg-emerald-50 text-emerald-800 border-emerald-200";
+    if (mockMode) return "bg-sky-50 text-sky-900 border-sky-200";
+    if (!supported) return "bg-amber-50 text-amber-900 border-amber-200";
     return "bg-slate-100 text-slate-700 border-slate-200";
   }, [scanning, mockMode, supported]);
 
@@ -209,7 +210,7 @@ export default function NFCReader({ onBalance }) {
           (prev) =>
             `${prev}\nMock card ${fakeCardId} read: ৳ ${fakeBalance.toFixed(2)}`
         );
-      }, 500);
+      }, 450);
       return;
     }
 
@@ -368,7 +369,7 @@ export default function NFCReader({ onBalance }) {
   return (
     <section
       aria-labelledby="nfc-scanner-heading"
-      className="p-4 sm:p-5 rounded-xl bg-white shadow-sm border border-slate-200"
+      className="p-4 sm:p-5 rounded-2xl bg-white shadow-xs border border-slate-200"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2 min-w-0">
@@ -385,6 +386,35 @@ export default function NFCReader({ onBalance }) {
         >
           {status}
         </span>
+      </div>
+
+      {/* Visual Transit Pass Card */}
+      <div className="mb-4 rounded-2xl bg-slate-900 text-white p-4 sm:p-5 border border-slate-800 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-[0.14em] text-emerald-300 uppercase">
+            Niloy MRT Pass
+          </span>
+          <Nfc className="w-5 h-5 text-emerald-300 shrink-0" aria-hidden="true" />
+        </div>
+
+        <div className="mt-4">
+          <div className="text-xs text-slate-300">Current Balance</div>
+          <div className="mt-1 text-3xl font-bold tracking-tight text-white tabular-nums">
+            {lastBalance != null ? `৳ ${lastBalance.toFixed(2)}` : "—"}
+          </div>
+        </div>
+
+        <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11px] text-slate-400">Card ID</div>
+            <div className="font-mono text-xs text-slate-200 truncate">
+              {cardId || "Tap card or simulate"}
+            </div>
+          </div>
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 border border-slate-700 shrink-0">
+            {lastBalance != null ? "Loaded" : scanning ? "Reading" : "Standby"}
+          </span>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3">
@@ -429,7 +459,7 @@ export default function NFCReader({ onBalance }) {
             type="button"
             onClick={() => startScan()}
             disabled={scanning}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-lg bg-emerald-700 text-white text-sm font-medium hover:bg-emerald-800 transition-colors disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-semibold hover:bg-emerald-800 transition-colors disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
           >
             {scanning ? (
               <>
@@ -452,7 +482,7 @@ export default function NFCReader({ onBalance }) {
             type="button"
             onClick={() => stopScan()}
             disabled={!scanning}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-medium hover:bg-slate-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
           >
             <Square className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Stop</span>
@@ -462,7 +492,7 @@ export default function NFCReader({ onBalance }) {
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-slate-100 text-slate-800 text-sm font-medium hover:bg-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+              className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-100 text-slate-800 text-sm font-medium hover:bg-slate-200 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset</span>
@@ -471,18 +501,18 @@ export default function NFCReader({ onBalance }) {
         </div>
 
         {mockMode && (
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
+          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
             <div className="text-xs font-medium text-slate-700 mb-2">
               Quick Mock Balances
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {MOCK_PRESET_BALANCES.map((amount) => (
                 <button
                   key={amount}
                   type="button"
                   disabled={scanning}
                   onClick={() => startScan(amount)}
-                  className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-medium tabular-nums hover:bg-slate-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+                  className="min-h-[44px] px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-sm font-semibold tabular-nums hover:bg-slate-100 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
                 >
                   ৳ {amount}
                 </button>
@@ -499,20 +529,15 @@ export default function NFCReader({ onBalance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200"
+              className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900"
             >
-              <div className="flex items-center gap-1.5 text-xs font-medium text-emerald-800 mb-1">
-                <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-emerald-900">
+                <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true" />
                 <span>Card Balance Loaded</span>
               </div>
-              <div className="text-xs text-slate-600">Card ID</div>
-              <div className="font-mono text-sm text-slate-900 break-all">
-                {cardId || "N/A"}
-              </div>
-              <div className="mt-2 text-xs text-slate-600">Current Balance</div>
-              <div className="text-2xl font-bold text-slate-900 tabular-nums">
-                ৳ {lastBalance.toFixed(2)}
-              </div>
+              <p className="text-xs text-emerald-800 mt-1 tabular-nums">
+                Ready to verify trips against ৳ {lastBalance.toFixed(2)} pass balance.
+              </p>
             </Motion.div>
           )}
 
@@ -523,7 +548,7 @@ export default function NFCReader({ onBalance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="p-3.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-900"
+              className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900"
             >
               <div className="flex items-center gap-2 text-sm font-medium">
                 <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -543,7 +568,7 @@ export default function NFCReader({ onBalance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18 }}
-              className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-900 text-sm whitespace-pre-line break-words"
+              className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 text-sm whitespace-pre-line break-words"
             >
               <div className="flex items-start gap-2">
                 <AlertCircle
@@ -557,7 +582,7 @@ export default function NFCReader({ onBalance }) {
         </AnimatePresence>
 
         {debugInfo && (
-          <details className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1">
+          <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1">
             <summary className="min-h-[44px] flex items-center justify-between gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 rounded">
               <span className="tabular-nums">
                 Debug Information
@@ -572,7 +597,7 @@ export default function NFCReader({ onBalance }) {
         )}
 
         {!supported && !mockMode && (
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
+          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1.5">
             <div className="flex items-center gap-1.5 font-semibold text-slate-800">
               <Info className="w-3.5 h-3.5 text-slate-600 shrink-0" aria-hidden="true" />
               <span>Web NFC Requirements</span>
@@ -589,7 +614,7 @@ export default function NFCReader({ onBalance }) {
         )}
 
         {supported && !mockMode && (
-          <div className="p-3 rounded-lg bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1.5">
+          <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900 space-y-1.5">
             <div className="flex items-center gap-1.5 font-semibold">
               <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>NFC Scanning Tips</span>

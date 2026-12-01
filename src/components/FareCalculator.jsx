@@ -3,11 +3,24 @@ import { AnimatePresence, motion as Motion } from "framer-motion";
 import {
   AlertTriangle,
   ArrowLeftRight,
+  ArrowRight,
   CheckCircle2,
   Info,
   Ticket,
 } from "lucide-react";
-import { STATIONS, computeFare, computeStops } from "../data/stations";
+import {
+  BASE_FARE,
+  PER_STOP,
+  STATIONS,
+  computeFare,
+  computeStops,
+} from "../data/stations";
+
+const POPULAR_ROUTES = [
+  { from: "Uttara North", to: "Motijheel" },
+  { from: "Mirpur 10", to: "Farmgate" },
+  { from: "Agargaon", to: "Dhaka University" },
+];
 
 export default function FareCalculator({ balance }) {
   const [from, setFrom] = useState("");
@@ -34,6 +47,11 @@ export default function FareCalculator({ balance }) {
     setTo("");
   }
 
+  function handleSelectQuickRoute(route) {
+    setFrom(route.from);
+    setTo(route.to);
+  }
+
   const eligibilityKey = !hasBothStations
     ? "incomplete"
     : isSameStation
@@ -47,7 +65,7 @@ export default function FareCalculator({ balance }) {
   return (
     <section
       aria-labelledby="fare-calculator-heading"
-      className="p-4 sm:p-5 rounded-xl bg-white shadow-sm border border-slate-200"
+      className="p-4 sm:p-5 rounded-2xl bg-white shadow-xs border border-slate-200"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2 min-w-0">
@@ -70,6 +88,34 @@ export default function FareCalculator({ balance }) {
         )}
       </div>
 
+      {/* Quick Popular Routes */}
+      <div className="mb-4">
+        <div className="text-xs font-medium text-slate-600 mb-2">
+          Popular Routes
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {POPULAR_ROUTES.map((route) => {
+            const isActive = from === route.from && to === route.to;
+            return (
+              <button
+                key={`${route.from}-${route.to}`}
+                type="button"
+                onClick={() => handleSelectQuickRoute(route)}
+                className={`inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 rounded-full border text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer ${
+                  isActive
+                    ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+                    : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <span>{route.from}</span>
+                <ArrowRight className="w-3 h-3 text-emerald-700 shrink-0" aria-hidden="true" />
+                <span>{route.to}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-end">
         <div className="min-w-0">
           <label
@@ -82,7 +128,7 @@ export default function FareCalculator({ balance }) {
             id="station-from"
             value={from}
             onChange={(e) => setFrom(e.target.value)}
-            className="w-full min-h-[44px] border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-900 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className="w-full min-h-[44px] border border-slate-300 rounded-xl px-3 py-2 bg-white text-slate-900 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
             <option value="">Select station</option>
             {STATIONS.map((station) => (
@@ -100,7 +146,7 @@ export default function FareCalculator({ balance }) {
             disabled={!from && !to}
             aria-label="Swap origin and destination stations"
             title="Swap stations"
-            className="min-h-[44px] min-w-[44px] w-full sm:w-11 inline-flex items-center justify-center gap-2 px-3 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
+            className="min-h-[44px] min-w-[44px] w-full sm:w-11 inline-flex items-center justify-center gap-2 px-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer"
           >
             <ArrowLeftRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="text-xs font-medium sm:hidden">Swap Stations</span>
@@ -118,7 +164,7 @@ export default function FareCalculator({ balance }) {
             id="station-to"
             value={to}
             onChange={(e) => setTo(e.target.value)}
-            className="w-full min-h-[44px] border border-slate-300 rounded-lg px-3 py-2 bg-white text-slate-900 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            className="w-full min-h-[44px] border border-slate-300 rounded-xl px-3 py-2 bg-white text-slate-900 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
           >
             <option value="">Select station</option>
             {STATIONS.map((station) => (
@@ -130,17 +176,33 @@ export default function FareCalculator({ balance }) {
         </div>
       </div>
 
-      <div className="mt-4 p-3.5 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <div className="text-xs font-medium text-slate-600">Calculated Fare</div>
-          <div className="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
-            ৳ {fare.toFixed(2)}
+      {/* Fare & Route Summary */}
+      <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-slate-600">Calculated Fare</div>
+            <div className="text-3xl font-bold text-slate-900 tabular-nums mt-0.5">
+              ৳ {fare.toFixed(2)}
+            </div>
           </div>
+          {isValidRoute && (
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 tabular-nums">
+              {stops} {stops === 1 ? "stop" : "stops"}
+            </span>
+          )}
         </div>
+
         {isValidRoute && (
-          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-700 tabular-nums">
-            {stops} {stops === 1 ? "stop" : "stops"}
-          </span>
+          <div className="mt-3 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+              <span>{from}</span>
+              <ArrowRight className="w-3.5 h-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
+              <span>{to}</span>
+            </span>
+            <span className="tabular-nums">
+              ৳ {BASE_FARE} base + {stops} × ৳ {PER_STOP}
+            </span>
+          </div>
         )}
       </div>
 
@@ -153,7 +215,7 @@ export default function FareCalculator({ balance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
-              className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-700 flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 flex items-start gap-2"
             >
               <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
               <span>Select origin and destination stations to calculate fare.</span>
@@ -168,7 +230,7 @@ export default function FareCalculator({ balance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
-              className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900 flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900 flex items-start gap-2"
             >
               <AlertTriangle
                 className="w-4 h-4 text-amber-700 shrink-0 mt-0.5"
@@ -185,7 +247,7 @@ export default function FareCalculator({ balance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
-              className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-700 flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 flex items-start gap-2"
             >
               <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" aria-hidden="true" />
               <span>
@@ -202,14 +264,14 @@ export default function FareCalculator({ balance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
-              className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2"
             >
               <CheckCircle2
                 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="text-sm">
-                <div className="font-medium">You can travel.</div>
+                <div className="font-semibold">You can travel.</div>
                 <div className="text-emerald-800 tabular-nums mt-0.5">
                   Remaining after fare: <strong>৳ {remaining.toFixed(2)}</strong>
                 </div>
@@ -225,7 +287,7 @@ export default function FareCalculator({ balance }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -4 }}
               transition={{ duration: 0.16 }}
-              className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-red-900 flex items-start gap-2"
+              className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-start gap-2"
             >
               <AlertTriangle
                 className="w-4 h-4 text-red-700 shrink-0 mt-0.5"
