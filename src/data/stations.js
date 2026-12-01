@@ -23,11 +23,16 @@ export const STATIONS = [
 export const BASE_FARE = 10;      // base currency units
 export const PER_STOP = 5;        // per-station step fare
 
-export function computeFare(from, to) {
+export function computeStops(from, to) {
   if (!from || !to || from === to) return 0;
   const i = STATIONS.indexOf(from);
   const j = STATIONS.indexOf(to);
   if (i === -1 || j === -1) return 0;
-  const stops = Math.abs(i - j);
-  return BASE_FARE + Math.max(0, stops) * PER_STOP;
+  return Math.abs(i - j);
+}
+
+export function computeFare(from, to) {
+  const stops = computeStops(from, to);
+  if (stops === 0) return 0;
+  return BASE_FARE + stops * PER_STOP;
 }

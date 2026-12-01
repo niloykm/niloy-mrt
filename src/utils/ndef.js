@@ -1,17 +1,24 @@
 /**
- * Example: we expect a Text record like "BAL:250.50"
- * but we also try to parse the first text record if present.
+ * Parses a card balance from a Web NFC NDEF message.
+ * Expects a text record such as "BAL:250.50" or a plain numeric text record.
  */
 export function parseBalanceFromNDEFMessage(message) {
+  if (!message?.records?.length) return null;
+
   try {
     for (const record of message.records) {
-      if (record.recordType === "text") {
-        const text = textDecoder(record);
+      if (record.recordType === "text" && record.data) {
+        const text = textDecoder(record).trim();
+        if (!text) continue;
+
         const match = text.match(/BAL:\s*([0-9]+(?:\.[0-9]+)?)/i);
-        if (match) return parseFloat(match[1]);
-        // fallback: if it's only a number
-        const num = parseFloat(text);
-        if (!Number.isNaN(num)) return num;
+        if (match) {
+          const parsed = parseFloat(match[1]);
+          if (Number.isFinite(parsed) && parsed >= 0) return parsed;
+        }
+
+        const num = Number(text);
+        if (Number.isFinite(num) && num >= 0) return num;
       }
     }
   } catch (e) {
@@ -21,8 +28,7 @@ export function parseBalanceFromNDEFMessage(message) {
 }
 
 function textDecoder(record) {
-  // Web NFC text records are well-formed: payload is UTF-8 with language code
-  // But on some devices, you might get different encodings; keep simple here.
-  const textDecoder = new TextDecoder(record.encoding || "utf-8");
-  return textDecoder.decode(record.data);
+  if (!record?.data) return "";
+  const decoder = new TextDecoder(record.encoding || "utf-8");
+  return decoder.decode(record.data);
 }
