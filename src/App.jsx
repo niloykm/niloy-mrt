@@ -3,6 +3,7 @@ import { MotionConfig } from "framer-motion";
 import { ArrowLeftRight, TrainFront } from "lucide-react";
 import NFCReader from "./components/NFCReader";
 import FareCalculator from "./components/FareCalculator";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { STATIONS } from "./data/stations";
 
 export default function App() {
@@ -63,10 +64,14 @@ export default function App() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 min-w-0">
-              <NFCReader onBalance={setBalance} />
+              <ErrorBoundary sectionName="Metro Card Scanner">
+                <NFCReader onBalance={setBalance} />
+              </ErrorBoundary>
             </div>
             <div className="lg:col-span-7 min-w-0">
-              <FareCalculator balance={balance} />
+              <ErrorBoundary sectionName="Fare Calculator">
+                <FareCalculator balance={balance} />
+              </ErrorBoundary>
             </div>
           </div>
         </main>

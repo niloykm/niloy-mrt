@@ -4,7 +4,7 @@ Dhaka Metro Rail (MRT Line 6) fare calculator and contactless NFC card balance c
 
 ## Features
 
-- **Fare Calculator**: Calculates fares and stop counts across all 17 MRT Line 6 stations (`Airport` to `Motijheel`), with one-click popular routes, station swap, and trip eligibility checks.
+- **Fare Calculator**: Calculates official DMTCL fares (`৳20`–`৳100`) and stop counts across all 16 operational MRT Line 6 stations (`Uttara North` to `Motijheel`), with 10% MRT Pass / Rapid Pass discount support, one-click popular routes, station swap, and trip eligibility checks.
 - **Metro Card Scanner**: Reads Web NFC NDEF card balances on supported Android Chrome devices, with a built-in **Mock Mode** and preset balances for desktop testing.
 
 ## Scripts

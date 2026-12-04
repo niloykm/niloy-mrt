@@ -9,11 +9,9 @@ import {
   Ticket,
 } from "lucide-react";
 import {
-  BASE_FARE,
-  PER_STOP,
+  PASS_DISCOUNT_RATE,
   STATIONS,
-  computeFare,
-  computeStops,
+  computeFareBreakdown,
 } from "../data/stations";
 
 const POPULAR_ROUTES = [
@@ -25,17 +23,24 @@ const POPULAR_ROUTES = [
 export default function FareCalculator({ balance }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [ticketType, setTicketType] = useState("single");
 
-  const stops = useMemo(() => computeStops(from, to), [from, to]);
-  const fare = useMemo(() => computeFare(from, to), [from, to]);
+  const { stops, standardFare, passFare, savings } = useMemo(
+    () => computeFareBreakdown(from, to),
+    [from, to]
+  );
+
+  const passDiscountPercent = Math.round(PASS_DISCOUNT_RATE * 100);
+  const usePass = ticketType === "pass";
+  const activeFare = usePass ? passFare : standardFare;
 
   const hasBothStations = Boolean(from && to);
   const isSameStation = hasBothStations && from === to;
-  const isValidRoute = hasBothStations && !isSameStation && fare > 0;
-  const canTravel = isValidRoute && balance != null ? balance >= fare : null;
-  const remaining = isValidRoute && balance != null ? balance - fare : null;
+  const isValidRoute = hasBothStations && !isSameStation && activeFare > 0;
+  const canTravel = isValidRoute && balance != null ? balance >= activeFare : null;
+  const remaining = isValidRoute && balance != null ? balance - activeFare : null;
   const shortfall =
-    isValidRoute && balance != null && balance < fare ? fare - balance : null;
+    isValidRoute && balance != null && balance < activeFare ? activeFare - balance : null;
 
   function handleSwapStations() {
     setFrom(to);
@@ -176,13 +181,49 @@ export default function FareCalculator({ balance }) {
         </div>
       </div>
 
+      {/* Ticket Type Toggle */}
+      <div className="mt-4">
+        <div
+          role="radiogroup"
+          aria-label="Ticket type"
+          className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 border border-slate-200 gap-1"
+        >
+          {[
+            { id: "single", label: "Single Journey" },
+            { id: "pass", label: `MRT / Rapid Pass (-${passDiscountPercent}%)` },
+          ].map((option) => {
+            const active = ticketType === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setTicketType(option.id)}
+                className={`min-h-[44px] px-2.5 py-2 rounded-lg text-xs sm:text-sm font-medium leading-tight text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 cursor-pointer ${
+                  active
+                    ? "bg-white text-slate-900 shadow-xs border border-slate-200"
+                    : "text-slate-600 hover:text-slate-900 border border-transparent"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Fare & Route Summary */}
-      <div className="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+      <div className="mt-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div className="text-xs font-medium text-slate-600">Calculated Fare</div>
+            <div className="text-xs font-medium text-slate-600">
+              {usePass
+                ? `MRT / Rapid Pass Fare (${passDiscountPercent}% off)`
+                : "Single Journey Fare"}
+            </div>
             <div className="text-3xl font-bold text-slate-900 tabular-nums mt-0.5">
-              ৳ {fare.toFixed(2)}
+              ৳ {activeFare.toFixed(2)}
             </div>
           </div>
           {isValidRoute && (
@@ -200,7 +241,9 @@ export default function FareCalculator({ balance }) {
               <span>{to}</span>
             </span>
             <span className="tabular-nums">
-              ৳ {BASE_FARE} base + {stops} × ৳ {PER_STOP}
+              {usePass
+                ? `Single Journey: ৳ ${standardFare.toFixed(2)} · You save ৳ ${savings.toFixed(0)} (${passDiscountPercent}% off)`
+                : `MRT / Rapid Pass (${passDiscountPercent}% off): ৳ ${passFare.toFixed(2)} (save ৳ ${savings.toFixed(0)})`}
             </span>
           </div>
         )}
