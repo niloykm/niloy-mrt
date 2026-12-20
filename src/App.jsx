@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { MotionConfig } from "framer-motion";
-import { ArrowLeftRight, TrainFront } from "lucide-react";
+import { ArrowLeftRight } from "lucide-react";
 import NFCReader from "./components/NFCReader";
 import FareCalculator from "./components/FareCalculator";
 import ErrorBoundary from "./components/ErrorBoundary";
+import NiloyMrtLogo from "./components/NiloyMrtLogo";
 import { STATIONS } from "./data/stations";
 
 export default function App() {
@@ -15,12 +16,7 @@ export default function App() {
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200/90">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div
-                className="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center shrink-0 shadow-xs"
-                aria-hidden="true"
-              >
-                <TrainFront className="w-5 h-5" />
-              </div>
+              <NiloyMrtLogo className="w-9 h-9 shrink-0" />
               <div className="min-w-0">
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 leading-tight truncate">
                   Niloy MRT
@@ -78,7 +74,10 @@ export default function App() {
 
         <footer className="border-t border-slate-200 bg-white">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
-            <span>Niloy MRT · Dhaka Metro Line 6</span>
+            <span className="inline-flex items-center gap-2">
+              <NiloyMrtLogo className="w-5 h-5 shrink-0" />
+              <span>Niloy MRT · Dhaka Metro Line 6</span>
+            </span>
             <div>
               Built by{" "}
               <a
